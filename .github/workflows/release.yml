@@ -1,0 +1,16 @@
+# On tag v*: build my-local-ip.exe on Windows and attach it to the GitHub release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - run: gh release create "$env:GITHUB_REF_NAME" target/release/my-local-ip.exe --title "$env:GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
