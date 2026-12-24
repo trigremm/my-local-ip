@@ -1,16 +1,34 @@
 # On tag v*: build my-local-ip.exe on Windows and attach it to the GitHub release.
+# The build job has read-only rights: build scripts of dependencies never see a token that can write.
+# Only the release job, which runs no project code, gets contents: write.
 name: release
 on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo build --release
-      - run: gh release create "$env:GITHUB_REF_NAME" target/release/my-local-ip.exe --title "$env:GITHUB_REF_NAME" --generate-notes
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-local-ip-exe
+          path: target/release/my-local-ip.exe
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: my-local-ip-exe
+      - run: gh release create "$GITHUB_REF_NAME" my-local-ip.exe --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
