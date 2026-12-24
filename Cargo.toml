@@ -1,0 +1,25 @@
+[package]
+name = "my-local-ip"
+version = "0.1.0"
+edition = "2021"
+description = "Double-click to see this computer's name and local IP addresses"
+license = "MIT"
+
+[target.'cfg(not(windows))'.dependencies]
+if-addrs = "0.13"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
